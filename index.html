@@ -203,18 +203,16 @@
   </header>
 
   <nav class="nav-tabs">
-    <button class="tab-btn active" onclick="showPage('dashboard',this)" data-page="dashboard">📊 Dashboard</button>
+    <button class="tab-btn active" onclick="showPage('estoque',this)" data-page="estoque">📦 Estoque</button>
+    <button class="tab-btn" onclick="showPage('dashboard',this)" data-page="dashboard">📊 Dashboard</button>
     <button class="tab-btn" onclick="showPage('movimentacao',this)" data-page="movimentacao">↕️ Movimentação</button>
-    <button class="tab-btn" onclick="showPage('estoque',this)" data-page="estoque">📦 Estoque</button>
     <button class="tab-btn" onclick="showPage('alertas',this)" data-page="alertas">🚨 Alertas <span class="badge" id="badge-count">0</span></button>
-    <button class="tab-btn" onclick="showPage('reservas',this)" data-page="reservas">🔖 Reservas</button>
     <button class="tab-btn" onclick="showPage('historico',this)" data-page="historico">📋 Histórico</button>
     <button class="tab-btn admin-only" onclick="showPage('relatorio',this)" data-page="relatorio">📈 Relatório</button>
     <button class="tab-btn" onclick="showPage('cadastro',this)" data-page="cadastro">⚙️ Cadastro</button>
-    <button class="tab-btn" onclick="showPage('importacao',this)" data-page="importacao">📦 Importação</button>
 
   <!-- DASHBOARD -->
-  <div id="page-dashboard" class="page active">
+  <div id="page-dashboard" class="page">
     <div class="kpi-grid" id="kpi-grid"></div>
     <div class="dash-grid">
       <div class="panel"><div class="panel-title">Produtos Críticos</div><div id="dash-criticos"></div></div>
@@ -442,23 +440,68 @@
   </div>
 
   <!-- ESTOQUE -->
-  <div id="page-estoque" class="page">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
-      <input type="text" placeholder="🔍 Buscar produto..." id="busca-estoque" oninput="renderEstoque()" style="max-width:240px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <select id="filtro-cat" onchange="_estoqueSortCol=null;_estoqueSortDir='asc';renderEstoque()" style="max-width:200px"><option value="">Todas categorias</option></select>
-        <select id="filtro-status" onchange="renderEstoque()" style="max-width:130px">
-          <option value="">Todos</option><option value="ok">Normal</option>
-          <option value="low">Baixo</option><option value="out">Zerado</option>
-        </select>
-        <button id="btn-toggle-arquivados" onclick="toggleVerArquivados()" style="background:rgba(122,143,166,0.1);border:1px solid rgba(122,143,166,0.3);color:var(--text2);padding:9px 14px;border-radius:9px;font-size:0.82rem;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap">📦 Ver Arquivados</button>
+  <div id="page-estoque" class="page active">
+    <div style="display:flex;gap:8px;margin-bottom:18px;background:var(--surface);padding:4px;border-radius:10px;width:fit-content">
+      <button class="tab-btn est-subtab active" data-subtab="produtos" onclick="showEstoqueSubtab('produtos',this)">📦 Estoque</button>
+      <button class="tab-btn est-subtab" data-subtab="reservas" onclick="showEstoqueSubtab('reservas',this)">🔖 Reservas</button>
+      <button class="tab-btn est-subtab" data-subtab="importacao" onclick="showEstoqueSubtab('importacao',this)">📦 Encomendas</button>
+    </div>
+
+    <!-- SUBABA: PRODUTOS EM ESTOQUE -->
+    <div id="estoque-subpage-produtos">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+        <input type="text" placeholder="🔍 Buscar produto..." id="busca-estoque" oninput="renderEstoque()" style="max-width:240px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="filtro-cat" onchange="_estoqueSortCol=null;_estoqueSortDir='asc';renderEstoque()" style="max-width:200px"><option value="">Todas categorias</option></select>
+          <select id="filtro-status" onchange="renderEstoque()" style="max-width:130px">
+            <option value="">Todos</option><option value="ok">Normal</option>
+            <option value="low">Baixo</option><option value="out">Zerado</option>
+          </select>
+          <button id="btn-toggle-arquivados" onclick="toggleVerArquivados()" style="background:rgba(122,143,166,0.1);border:1px solid rgba(122,143,166,0.3);color:var(--text2);padding:9px 14px;border-radius:9px;font-size:0.82rem;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap">📦 Ver Arquivados</button>
+        </div>
+      </div>
+      <div id="estoque-arquivados-banner" style="display:none;background:rgba(122,143,166,0.1);border:1px solid rgba(122,143,166,0.3);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:0.83rem;color:var(--text2)">
+        📦 <b style="color:var(--text)">Modo Arquivados</b> — Exibindo apenas itens arquivados. Eles não aparecem no estoque ativo nem nos alertas.
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr id="estoque-thead"></tr></thead><tbody id="tbody-estoque"></tbody></table>
       </div>
     </div>
-    <div id="estoque-arquivados-banner" style="display:none;background:rgba(122,143,166,0.1);border:1px solid rgba(122,143,166,0.3);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:0.83rem;color:var(--text2)">
-      📦 <b style="color:var(--text)">Modo Arquivados</b> — Exibindo apenas itens arquivados. Eles não aparecem no estoque ativo nem nos alertas.
+
+    <!-- SUBABA: RESERVAS (itens já em estoque físico) -->
+    <div id="estoque-subpage-reservas" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input type="text" placeholder="🔍 Buscar reserva..." id="res-busca" oninput="renderReservas()" style="max-width:200px">
+          <select id="res-status" onchange="renderReservas()">
+            <option value="">Todos status</option>
+            <option value="ativa">Ativas</option>
+            <option value="concluida">Concluídas</option>
+            <option value="cancelada">Canceladas</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="abrirModalReserva()">+ Nova Reserva</button>
+        <button class="btn-sec" onclick="abrirModalReservaMultipla()" style="border-color:rgba(0,212,255,0.3);color:var(--accent)">📋 Reserva Múltipla</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Data</th><th>Código</th><th>Produto</th><th>Cliente</th><th>Feita por</th><th>Qtd</th><th>Válida até</th><th>Obs.</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="tbody-reservas"></tbody>
+      </table></div>
     </div>
-    <div class="table-wrap">
-      <table><thead><tr id="estoque-thead"></tr></thead><tbody id="tbody-estoque"></tbody></table>
+
+    <!-- SUBABA: IMPORTAÇÃO -->
+    <div id="estoque-subpage-importacao" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+        <input type="text" id="enc-busca" placeholder="🔍 Buscar item..." oninput="renderItensImportacao()" style="max-width:260px">
+        <div style="display:flex;gap:10px">
+          <button class="btn-primary" onclick="abrirModalNovoItemImp()">+ Novo item</button>
+          <button class="btn-sec" onclick="abrirModalNovaReservaImp()" style="border-color:rgba(0,212,255,0.3);color:var(--accent)">+ Nova reserva</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Total cadastrado</th><th>Reservado</th><th>Disponível</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="tbody-itens-importacao"></tbody>
+      </table></div>
     </div>
   </div>
 
@@ -473,27 +516,6 @@
   </div>
 
   <!-- HISTÓRICO -->
-  <!-- RESERVAS -->
-  <div id="page-reservas" class="page">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input type="text" placeholder="🔍 Buscar reserva..." id="res-busca" oninput="renderReservas()" style="max-width:200px">
-        <select id="res-status" onchange="renderReservas()">
-          <option value="">Todos status</option>
-          <option value="ativa">Ativas</option>
-          <option value="concluida">Concluídas</option>
-          <option value="cancelada">Canceladas</option>
-        </select>
-      </div>
-      <button class="btn-primary" onclick="abrirModalReserva()">+ Nova Reserva</button>
-      <button class="btn-sec" onclick="abrirModalReservaMultipla()" style="border-color:rgba(0,212,255,0.3);color:var(--accent)">📋 Reserva Múltipla</button>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Data</th><th>Código</th><th>Produto</th><th>Cliente</th><th>Feita por</th><th>Qtd</th><th>Válida até</th><th>Obs.</th><th>Status</th><th>Ações</th></tr></thead>
-      <tbody id="tbody-reservas"></tbody>
-    </table></div>
-  </div>
-
   <div id="page-historico" class="page">
     <div class="history-filters">
       <input type="text" placeholder="🔍 Buscar..." id="hist-busca" oninput="renderHistorico()" style="max-width:180px">
@@ -566,59 +588,6 @@
           <tbody id="relest-tbody"></tbody>
         </table></div>
       </div>
-    </div>
-  </div>
-
-  <!-- IMPORTAÇÃO -->
-  <div id="page-importacao" class="page">
-    <!-- KPIs -->
-    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px" id="imp-kpi-grid">
-      <div class="kpi-card blue"><div class="kpi-label">Total Ativas</div><div class="kpi-value" id="imp-kpi-ativas">0</div><div class="kpi-sub">aguardando + chegou</div></div>
-      <div class="kpi-card yellow"><div class="kpi-label">Aguardando Chegada</div><div class="kpi-value" id="imp-kpi-aguardando">0</div><div class="kpi-sub">em trânsito</div></div>
-      <div class="kpi-card green"><div class="kpi-label">Sinais Recebidos</div><div class="kpi-value" id="imp-kpi-sinais">R$ 0</div><div class="kpi-sub">valor total de sinais</div></div>
-    </div>
-
-    <!-- Formulário -->
-    <div class="form-card" style="max-width:100%;margin-bottom:24px">
-      <div class="sec-label">Nova Importação</div>
-      <div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
-        <div class="form-group"><label>Cliente</label><input type="text" id="imp-cliente" placeholder="Nome do cliente"></div>
-        <div class="form-group"><label>Produto / Descrição</label><input type="text" id="imp-produto" placeholder="Pode ser item não cadastrado"></div>
-        <div class="form-group"><label>Quantidade</label><input type="number" id="imp-qtd" placeholder="0" min="1"></div>
-        <div class="form-group"><label>Data Prevista de Chegada</label><input type="date" id="imp-data-chegada"></div>
-        <div class="form-group"><label>Sinal Pago (R$) <span style="color:var(--text3);font-weight:400">opcional</span></label><input type="number" id="imp-sinal" placeholder="0,00" step="0.01" min="0"></div>
-        <div class="form-group"><label>Status</label>
-          <select id="imp-status">
-            <option value="aguardando">Aguardando</option>
-            <option value="chegou">Chegou</option>
-            <option value="entregue">Entregue</option>
-          </select>
-        </div>
-        <div class="form-group full"><label>Observações</label><input type="text" id="imp-obs" placeholder="Detalhes adicionais..."></div>
-      </div>
-      <div style="margin-top:18px;display:flex;gap:10px">
-        <button class="btn-primary" onclick="salvarImportacao()">✓ Salvar Importação</button>
-        <button class="btn-sec" onclick="limparFormImportacao()">✕ Limpar</button>
-      </div>
-      <div class="feedback" id="imp-feedback"></div>
-    </div>
-
-    <!-- Filtros e tabela -->
-    <div class="panel">
-      <div class="panel-title">Importações Registradas</div>
-      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
-        <input type="text" id="imp-busca" placeholder="🔍 Buscar cliente ou produto..." oninput="renderImportacao()" style="max-width:260px">
-        <select id="imp-filtro-status" onchange="renderImportacao()" style="max-width:180px">
-          <option value="">Todos os status</option>
-          <option value="aguardando">Aguardando</option>
-          <option value="chegou">Chegou</option>
-          <option value="entregue">Entregue</option>
-        </select>
-      </div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Qtd</th><th>Chegada Prev.</th><th>Sinal</th><th>Status</th><th>Obs.</th><th>Criado por</th><th>Ações</th></tr></thead>
-        <tbody id="tbody-importacao"></tbody>
-      </table></div>
     </div>
   </div>
 
@@ -778,7 +747,7 @@ const EXTRA_DEFAULT_FIELDS=[{id:'med_emb',label:'Medida Embalagem',ph:'Ex: 30x20
 const ALL_EXTRA_IDS=['aro','tala','offset','furacao','cor','medida','tipo','medida_mm','diam_int','diam_ext','cubagem','peso','med_emb','revestimento','buzina','med_int','med_ext','material','cliente','vende_sp','obs_cons','obs_semi','tecido','cor_banco','peso_ind','medidas'];
 
 // ─── STATE ───────────────────────────────────────────────────
-let state={produtos:[],categorias:[],movimentacoes:[],editandoProd:null,importacoes:[]};
+let state={produtos:[],categorias:[],movimentacoes:[],editandoProd:null,importacoes:[],itensImportacao:[]};
 
 function initData(){
   const s=localStorage.getItem('erp_v4');
@@ -805,6 +774,7 @@ function initData(){
 function saveState(){
   if(!state.reservas) state.reservas=[];
   if(!state.importacoes) state.importacoes=[];
+  if(!state.itensImportacao) state.itensImportacao=[];
   localStorage.setItem('erp_v4',JSON.stringify(state));
   window._state=state;
   if(window._saveToFirebase)window._saveToFirebase(state);
@@ -825,12 +795,25 @@ function toast(msg,type='success'){const t=document.getElementById('toast'),el=d
 function baixarCSV(rows,nome){const csv=rows.map(r=>r.join(';')).join('\r\n');const b=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome+'.csv';a.click();}
 
 // ─── NAV ──────────────────────────────────────────────────────
+let _estoqueActiveSubtab='produtos';
 function showPage(page,btn){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.nav-tabs > .tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+page).classList.add('active');
   if(btn)btn.classList.add('active');
-  ({dashboard:renderDashboard,estoque:renderEstoque,alertas:renderAlertas,historico:renderHistorico,relatorio:renderRelatorio,cadastro:renderCadastro,reservas:renderReservas,importacao:renderImportacao})[page]?.();
+  if(page==='estoque'){renderEstoqueSubtabAtivo();return;}
+  ({dashboard:renderDashboard,alertas:renderAlertas,historico:renderHistorico,relatorio:renderRelatorio,cadastro:renderCadastro})[page]?.();
+}
+function showEstoqueSubtab(subtab,btn){
+  _estoqueActiveSubtab=subtab;
+  document.querySelectorAll('#page-estoque > #estoque-subpage-produtos,#page-estoque > #estoque-subpage-reservas,#page-estoque > #estoque-subpage-importacao').forEach(d=>d.style.display='none');
+  document.getElementById('estoque-subpage-'+subtab).style.display='';
+  document.querySelectorAll('.est-subtab').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderEstoqueSubtabAtivo();
+}
+function renderEstoqueSubtabAtivo(){
+  ({produtos:renderEstoque,reservas:renderReservas,importacao:renderImportacao})[_estoqueActiveSubtab]?.();
 }
 function updateClock(){document.getElementById('live-clock').textContent=new Date().toLocaleString('pt-BR');}
 setInterval(updateClock,1000);updateClock();
@@ -1577,103 +1560,225 @@ function renderReservas(){
   }).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:30px">Nenhuma reserva encontrada</td></tr>';
 }
 
-// ─── IMPORTAÇÃO ──────────────────────────────────────────────
-let _impEditandoId=null;
+// ─── ENCOMENDAS: ITENS (CATÁLOGO) ───────────────────────────
+let _itemImpEditandoId=null;
 
-function renderImportacao(){
-  state.importacoes=state.importacoes||[];
-  const busca=(document.getElementById('imp-busca')?.value||'').toLowerCase().trim();
-  const filtStatus=document.getElementById('imp-filtro-status')?.value||'';
+function getReservadoItemImp(itemId){
+  return (state.importacoes||[]).filter(r=>r.itemId===itemId).reduce((s,r)=>s+(parseInt(r.qtd)||0),0);
+}
+function getSaldoItemImp(itemId,ignorarReservaId=null){
+  const item=(state.itensImportacao||[]).find(x=>x.id===itemId);
+  if(!item)return 0;
+  const reservado=(state.importacoes||[]).filter(r=>r.itemId===itemId&&r.id!==ignorarReservaId).reduce((s,r)=>s+(parseInt(r.qtd)||0),0);
+  return item.qtd-reservado;
+}
+function statusSaldoItemImp(item,saldo){
+  if(saldo<=0)return{cls:'badge-out',label:'Esgotado'};
+  if(saldo<=item.qtd*0.2)return{cls:'badge-low',label:'Baixo'};
+  return{cls:'badge-ok',label:'Disponível'};
+}
 
-  // KPIs
-  const ativas=state.importacoes.filter(i=>i.status==='aguardando'||i.status==='chegou');
-  const aguardando=state.importacoes.filter(i=>i.status==='aguardando');
-  const totalSinais=state.importacoes.reduce((s,i)=>s+(parseFloat(i.sinal)||0),0);
-  const el=id=>document.getElementById(id);
-  if(el('imp-kpi-ativas')) el('imp-kpi-ativas').textContent=ativas.length;
-  if(el('imp-kpi-aguardando')) el('imp-kpi-aguardando').textContent=aguardando.length;
-  if(el('imp-kpi-sinais')) el('imp-kpi-sinais').textContent='R$ '+totalSinais.toFixed(2).replace('.',',');
-
-  // Filtrar
-  let lista=[...state.importacoes].sort((a,b)=>new Date(b.data)-new Date(a.data));
-  if(busca) lista=lista.filter(i=>i.cliente.toLowerCase().includes(busca)||i.produto.toLowerCase().includes(busca));
-  if(filtStatus) lista=lista.filter(i=>i.status===filtStatus);
-
-  const tbody=document.getElementById('tbody-importacao');
+// Tela principal (tabela estilo planilha)
+function renderItensImportacao(){
+  state.itensImportacao=state.itensImportacao||[];
+  const tbody=document.getElementById('tbody-itens-importacao');
   if(!tbody)return;
-  if(!lista.length){tbody.innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:24px">Nenhuma importação encontrada.</td></tr>';return;}
-
-  tbody.innerHTML=lista.map(i=>{
-    const badgeClass=i.status==='entregue'?'badge-ok':i.status==='chegou'?'badge-low':'badge-out';
-    const badgeLabel=i.status==='entregue'?'Entregue':i.status==='chegou'?'Chegou':'Aguardando';
-    const dataChegada=i.dataChegada?new Date(i.dataChegada+'T00:00:00').toLocaleDateString('pt-BR'):'<span class="nd">—</span>';
-    const sinal=i.sinal?'R$ '+parseFloat(i.sinal).toFixed(2).replace('.',','):'<span class="nd">—</span>';
+  const busca=(document.getElementById('enc-busca')?.value||'').toLowerCase().trim();
+  let lista=[...state.itensImportacao].sort((a,b)=>new Date(b.data)-new Date(a.data));
+  if(busca) lista=lista.filter(item=>(item.nome||'').toLowerCase().includes(busca));
+  if(!lista.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:24px">Nenhum item de encomenda cadastrado.</td></tr>';return;}
+  tbody.innerHTML=lista.map(item=>{
+    const reservado=getReservadoItemImp(item.id);
+    const saldo=item.qtd-reservado;
+    const st=statusSaldoItemImp(item,saldo);
     return `<tr>
-      <td>${new Date(i.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td>
-      <td>${i.cliente}</td>
-      <td>${i.produto}</td>
-      <td style="font-family:var(--mono);color:var(--accent2)">${i.qtd}</td>
-      <td>${dataChegada}</td>
-      <td style="font-family:var(--mono)">${sinal}</td>
-      <td><span class="status-badge ${badgeClass}">${badgeLabel}</span></td>
-      <td>${i.obs||'<span class="nd">—</span>'}</td>
-      <td style="font-size:0.75rem;color:var(--text3)">${i.criadoPor||'—'}</td>
-      <td style="display:flex;gap:6px;flex-wrap:wrap">
-        ${i.status==='aguardando'?`<button class="btn-sm" onclick="impMarcarChegou(${i.id})" title="Marcar como Chegou">📥 Chegou</button>`:''}
-        ${i.status==='chegou'?`<button class="btn-sm" style="border-color:rgba(0,255,136,0.3);color:var(--accent2)" onclick="impMarcarEntregue(${i.id})" title="Marcar como Entregue">✅ Entregue</button>`:''}
-        <button class="btn-sm" onclick="impEditar(${i.id})" title="Editar">✏️</button>
-        <button class="btn-sm del" onclick="impExcluir(${i.id})" title="Excluir">🗑</button>
-      </td>
+      <td>${item.nome}</td>
+      <td style="font-family:var(--mono)">${item.qtd}</td>
+      <td style="font-family:var(--mono);color:var(--warn)">${reservado}</td>
+      <td style="font-family:var(--mono);font-weight:600">${saldo}</td>
+      <td><span class="status-badge ${st.cls}">${st.label}</span></td>
+      <td><button class="btn-sm" onclick="abrirModalVerReservasImp(${item.id})" title="Ver reservas">👁 Ver</button></td>
     </tr>`;
   }).join('');
+}
+// Mantido por compatibilidade com o roteamento de sub-abas (chamado ao abrir "Encomendas")
+function renderImportacao(){ renderItensImportacao(); }
+
+function populateImpItemSelect(){
+  const sel=document.getElementById('imp-item');
+  if(!sel)return;
+  const atual=sel.value;
+  state.itensImportacao=state.itensImportacao||[];
+  sel.innerHTML='<option value="">Selecione um item...</option>'+state.itensImportacao.map(item=>{
+    const saldo=getSaldoItemImp(item.id,_impEditandoId);
+    return `<option value="${item.id}">${item.nome} (disp: ${saldo})</option>`;
+  }).join('');
+  if(atual) sel.value=atual;
+  atualizarSaldoImpSelecionado();
+}
+
+function atualizarSaldoImpSelecionado(){
+  const sel=document.getElementById('imp-item');
+  const campoSaldo=document.getElementById('imp-saldo-disp');
+  if(!sel||!campoSaldo)return;
+  const itemId=parseInt(sel.value)||null;
+  if(!itemId){campoSaldo.value='';return;}
+  const saldo=getSaldoItemImp(itemId,_impEditandoId);
+  campoSaldo.value=saldo+' unidade(s) disponível(is)';
+}
+
+// ─── MODAL: NOVO / EDITAR ITEM ───────────────────────────────
+function abrirModalNovoItemImp(){
+  _itemImpEditandoId=null;
+  ['itemimp-nome','itemimp-qtd','itemimp-data-chegada','itemimp-obs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const fb=document.getElementById('itemimp-feedback');
+  if(fb){fb.textContent='';fb.className='feedback';}
+  const t=document.getElementById('modal-item-imp-title');
+  if(t) t.textContent='📦 Novo Item';
+  document.getElementById('modal-item-imp').classList.add('show');
+}
+
+function salvarItemImportacao(){
+  state.itensImportacao=state.itensImportacao||[];
+  const el=id=>document.getElementById(id);
+  const nome=(el('itemimp-nome')?.value||'').trim();
+  const qtd=parseInt(el('itemimp-qtd')?.value)||0;
+  const dataChegada=el('itemimp-data-chegada')?.value||'';
+  const obs=(el('itemimp-obs')?.value||'').trim();
+
+  if(!nome){showFeedbackItemImp('Informe o nome do item.','error');return;}
+  if(!qtd||qtd<1){showFeedbackItemImp('Quantidade deve ser maior que zero.','error');return;}
+
+  if(_itemImpEditandoId!==null){
+    const idx=state.itensImportacao.findIndex(i=>i.id===_itemImpEditandoId);
+    if(idx!==-1){
+      const reservado=getReservadoItemImp(_itemImpEditandoId);
+      if(qtd<reservado){showFeedbackItemImp(`Quantidade não pode ser menor que o já reservado (${reservado}).`,'error');return;}
+      state.itensImportacao[idx]={...state.itensImportacao[idx],nome,qtd,dataChegada,obs};
+      toast('Item atualizado!');
+    }
+    _itemImpEditandoId=null;
+  } else {
+    state.itensImportacao.push({
+      id:Date.now(),
+      data:new Date().toISOString(),
+      nome,qtd,dataChegada,obs,
+      criadoPor:window._currentUser?.email||''
+    });
+    toast('Item cadastrado!');
+  }
+  saveState();
+  fecharModal('modal-item-imp');
+  renderItensImportacao();
+}
+
+function showFeedbackItemImp(msg,type){
+  const fb=document.getElementById('itemimp-feedback');
+  if(!fb)return;
+  fb.textContent=msg;
+  fb.className='feedback '+(type==='error'?'error':'success')+' show';
+  setTimeout(()=>{fb.className='feedback';},3000);
+}
+
+function itemImpEditar(id){
+  state.itensImportacao=state.itensImportacao||[];
+  const item=state.itensImportacao.find(x=>x.id===id);
+  if(!item)return;
+  _itemImpEditandoId=id;
+  const el=k=>document.getElementById(k);
+  if(el('itemimp-nome')) el('itemimp-nome').value=item.nome||'';
+  if(el('itemimp-qtd')) el('itemimp-qtd').value=item.qtd||'';
+  if(el('itemimp-data-chegada')) el('itemimp-data-chegada').value=item.dataChegada||'';
+  if(el('itemimp-obs')) el('itemimp-obs').value=item.obs||'';
+  const t=document.getElementById('modal-item-imp-title');
+  if(t) t.textContent='✏️ Editar Item';
+  const fb=document.getElementById('itemimp-feedback');
+  if(fb){fb.textContent='';fb.className='feedback';}
+  document.getElementById('modal-item-imp').classList.add('show');
+}
+
+function itemImpExcluir(id){
+  const reservado=getReservadoItemImp(id);
+  if(reservado>0){toast('Não é possível excluir: existem reservas vinculadas a este item.','error');return;}
+  if(!confirm('Excluir este item?'))return;
+  state.itensImportacao=(state.itensImportacao||[]).filter(x=>x.id!==id);
+  saveState();
+  fecharModal('modal-ver-reservas-imp');
+  renderItensImportacao();
+  toast('Item excluído.','warn');
+}
+
+// ─── MODAL: NOVA / EDITAR RESERVA ────────────────────────────
+let _impEditandoId=null;
+let _reabrirVerReservasItemId=null; // se a edição partiu do modal "Ver reservas", reabre-o ao salvar
+
+function abrirModalNovaReservaImp(presetItemId=null){
+  _impEditandoId=null;
+  _reabrirVerReservasItemId=null;
+  ['imp-cliente','imp-qtd','imp-sinal','imp-obs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const chk=document.getElementById('imp-tem-sinal');
+  if(chk){chk.checked=false;}
+  const grupoSinal=document.getElementById('imp-grupo-sinal');
+  if(grupoSinal) grupoSinal.style.display='none';
+  const t=document.getElementById('modal-reserva-imp-title');
+  if(t) t.textContent='🔖 Nova Reserva';
+  const fb=document.getElementById('imp-feedback');
+  if(fb){fb.textContent='';fb.className='feedback';}
+  populateImpItemSelect();
+  if(presetItemId){
+    const sel=document.getElementById('imp-item');
+    if(sel) sel.value=presetItemId;
+  }
+  atualizarSaldoImpSelecionado();
+  document.getElementById('modal-reserva-imp').classList.add('show');
 }
 
 function salvarImportacao(){
   state.importacoes=state.importacoes||[];
   const el=id=>document.getElementById(id);
   const cliente=(el('imp-cliente')?.value||'').trim();
-  const produto=(el('imp-produto')?.value||'').trim();
+  const itemId=parseInt(el('imp-item')?.value)||null;
   const qtd=parseInt(el('imp-qtd')?.value)||0;
-  const dataChegada=el('imp-data-chegada')?.value||'';
-  const sinal=el('imp-sinal')?.value||'';
+  const temSinal=el('imp-tem-sinal')?.checked||false;
+  const sinal=temSinal?(el('imp-sinal')?.value||''):'';
   const obs=(el('imp-obs')?.value||'').trim();
-  const status=el('imp-status')?.value||'aguardando';
 
   if(!cliente){showFeedbackImp('Informe o cliente.','error');return;}
-  if(!produto){showFeedbackImp('Informe o produto/descrição.','error');return;}
+  if(!itemId){showFeedbackImp('Selecione um item cadastrado.','error');return;}
   if(!qtd||qtd<1){showFeedbackImp('Quantidade deve ser maior que zero.','error');return;}
+  if(temSinal&&(!sinal||parseFloat(sinal)<=0)){showFeedbackImp('Informe o valor do sinal.','error');return;}
 
-  if(_impEditandoId!==null){
-    const idx=state.importacoes.findIndex(i=>i.id===_impEditandoId);
+  const item=(state.itensImportacao||[]).find(x=>x.id===itemId);
+  if(!item){showFeedbackImp('Item inválido.','error');return;}
+  const saldoDisp=getSaldoItemImp(itemId,_impEditandoId);
+  if(qtd>saldoDisp){showFeedbackImp(`Quantidade indisponível! Saldo do item: ${saldoDisp}.`,'error');return;}
+
+  const editandoId=_impEditandoId;
+  if(editandoId!==null){
+    const idx=state.importacoes.findIndex(i=>i.id===editandoId);
     if(idx!==-1){
-      state.importacoes[idx]={...state.importacoes[idx],cliente,produto,qtd,dataChegada,sinal,obs,status};
-      toast('Importação atualizada!');
+      const statusAtual=state.importacoes[idx].status||'aguardando';
+      state.importacoes[idx]={...state.importacoes[idx],cliente,itemId,produto:item.nome,qtd,sinal,obs,status:statusAtual};
+      toast('Reserva atualizada!');
     }
     _impEditandoId=null;
   } else {
     state.importacoes.push({
       id:Date.now(),
       data:new Date().toISOString(),
-      cliente,produto,qtd,dataChegada,sinal,obs,status,
+      cliente,itemId,produto:item.nome,qtd,sinal,obs,status:'aguardando',
       criadoPor:window._currentUser?.email||''
     });
-    toast('Importação registrada!');
+    toast('Reserva registrada!');
   }
   saveState();
-  limparFormImportacao();
-  renderImportacao();
-}
-
-function limparFormImportacao(){
-  _impEditandoId=null;
-  ['imp-cliente','imp-produto','imp-qtd','imp-data-chegada','imp-sinal','imp-obs'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.value='';
-  });
-  const s=document.getElementById('imp-status');
-  if(s) s.value='aguardando';
-  const fb=document.getElementById('imp-feedback');
-  if(fb){fb.textContent='';fb.className='feedback';}
+  fecharModal('modal-reserva-imp');
+  renderItensImportacao();
+  if(_reabrirVerReservasItemId!==null){
+    const reabrirId=_reabrirVerReservasItemId;
+    _reabrirVerReservasItemId=null;
+    abrirModalVerReservasImp(reabrirId);
+  }
 }
 
 function showFeedbackImp(msg,type){
@@ -1690,8 +1795,7 @@ function impMarcarChegou(id){
   if(!i)return;
   i.status='chegou';
   saveState();
-  renderImportacao();
-  toast('Importação marcada como Chegou!','success');
+  toast('Reserva marcada como Chegou!','success');
 }
 
 function impMarcarEntregue(id){
@@ -1700,33 +1804,90 @@ function impMarcarEntregue(id){
   if(!i)return;
   i.status='entregue';
   saveState();
-  renderImportacao();
-  toast('Importação marcada como Entregue!','success');
+  toast('Reserva marcada como Entregue!','success');
 }
 
-function impEditar(id){
+// Editar reserva a partir do modal "Ver reservas": fecha-o, abre "Nova reserva" pré-preenchida
+// e, ao salvar, reabre automaticamente o "Ver reservas" do mesmo item.
+function impEditarDeVerReservas(id,itemId){
   state.importacoes=state.importacoes||[];
   const i=state.importacoes.find(x=>x.id===id);
   if(!i)return;
   _impEditandoId=id;
+  _reabrirVerReservasItemId=itemId;
+  fecharModal('modal-ver-reservas-imp');
   const el=k=>document.getElementById(k);
+  populateImpItemSelect();
+  if(el('imp-item')) el('imp-item').value=i.itemId||'';
   if(el('imp-cliente')) el('imp-cliente').value=i.cliente||'';
-  if(el('imp-produto')) el('imp-produto').value=i.produto||'';
   if(el('imp-qtd')) el('imp-qtd').value=i.qtd||'';
-  if(el('imp-data-chegada')) el('imp-data-chegada').value=i.dataChegada||'';
+  const temSinal=!!i.sinal&&parseFloat(i.sinal)>0;
+  if(el('imp-tem-sinal')) el('imp-tem-sinal').checked=temSinal;
+  const grupoSinal=document.getElementById('imp-grupo-sinal');
+  if(grupoSinal) grupoSinal.style.display=temSinal?'block':'none';
   if(el('imp-sinal')) el('imp-sinal').value=i.sinal||'';
   if(el('imp-obs')) el('imp-obs').value=i.obs||'';
-  if(el('imp-status')) el('imp-status').value=i.status||'aguardando';
-  el('imp-cliente')?.scrollIntoView({behavior:'smooth',block:'center'});
-  toast('Editando importação...','warn');
+  const t=document.getElementById('modal-reserva-imp-title');
+  if(t) t.textContent='✏️ Editar Reserva';
+  atualizarSaldoImpSelecionado();
+  document.getElementById('modal-reserva-imp').classList.add('show');
 }
 
-function impExcluir(id){
-  if(!confirm('Excluir esta importação?'))return;
+function impExcluirDeVerReservas(id,itemId){
+  if(!confirm('Excluir esta reserva? O saldo do item será liberado.'))return;
   state.importacoes=(state.importacoes||[]).filter(x=>x.id!==id);
   saveState();
-  renderImportacao();
-  toast('Importação excluída.','warn');
+  renderItensImportacao();
+  renderVerReservasLista(itemId);
+  toast('Reserva excluída. Saldo do item atualizado.','warn');
+}
+
+// ─── MODAL: VER RESERVAS DE UM ITEM ──────────────────────────
+function abrirModalVerReservasImp(itemId){
+  renderVerReservasLista(itemId);
+  const btn=document.getElementById('ver-imp-btn-nova-reserva');
+  if(btn) btn.setAttribute('onclick',`fecharModal('modal-ver-reservas-imp');abrirModalNovaReservaImp(${itemId})`);
+  document.getElementById('modal-ver-reservas-imp').classList.add('show');
+}
+
+function renderVerReservasLista(itemId){
+  state.itensImportacao=state.itensImportacao||[];
+  state.importacoes=state.importacoes||[];
+  const item=state.itensImportacao.find(x=>x.id===itemId);
+  if(!item){fecharModal('modal-ver-reservas-imp');return;}
+  const reservado=getReservadoItemImp(itemId);
+  const saldo=item.qtd-reservado;
+  const t=document.getElementById('ver-imp-titulo');
+  if(t) t.textContent='🔖 Reservas de: '+item.nome;
+  const elTotal=document.getElementById('ver-imp-total'); if(elTotal) elTotal.textContent=item.qtd;
+  const elRes=document.getElementById('ver-imp-reservado'); if(elRes) elRes.textContent=reservado;
+  const elDisp=document.getElementById('ver-imp-disponivel'); if(elDisp) elDisp.textContent=saldo;
+
+  const lista=state.importacoes.filter(r=>r.itemId===itemId).sort((a,b)=>new Date(b.data)-new Date(a.data));
+  const box=document.getElementById('ver-imp-lista');
+  if(!box)return;
+  if(!lista.length){box.innerHTML='<div style="text-align:center;color:var(--text3);padding:20px">Nenhuma reserva para este item ainda.</div>';return;}
+  box.innerHTML=lista.map(r=>{
+    const badgeClass=r.status==='entregue'?'badge-ok':r.status==='chegou'?'badge-low':'badge-out';
+    const badgeLabel=r.status==='entregue'?'Entregue':r.status==='chegou'?'Chegou':'Aguardando';
+    const sinalTxt=r.sinal&&parseFloat(r.sinal)>0?'R$ '+parseFloat(r.sinal).toFixed(2).replace('.',','):'sem sinal';
+    return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:600">${r.cliente}</div>
+          <div style="font-size:0.78rem;color:var(--text3);margin-top:2px">Qtd: <b style="color:var(--accent2);font-family:var(--mono)">${r.qtd}</b> &nbsp;·&nbsp; Sinal: <b style="font-family:var(--mono)">${sinalTxt}</b></div>
+          ${r.obs?`<div style="font-size:0.76rem;color:var(--text3);margin-top:4px">${r.obs}</div>`:''}
+        </div>
+        <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+        ${r.status==='aguardando'?`<button class="btn-sm" onclick="impMarcarChegou(${r.id});renderVerReservasLista(${itemId})" title="Marcar como Chegou">📥 Chegou</button>`:''}
+        ${r.status==='chegou'?`<button class="btn-sm" style="border-color:rgba(0,255,136,0.3);color:var(--accent2)" onclick="impMarcarEntregue(${r.id});renderVerReservasLista(${itemId})" title="Marcar como Entregue">✅ Entregue</button>`:''}
+        <button class="btn-sm" onclick="impEditarDeVerReservas(${r.id},${itemId})" title="Editar">✏️ Editar</button>
+        <button class="btn-sm del" onclick="impExcluirDeVerReservas(${r.id},${itemId})" title="Excluir">🗑 Excluir</button>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 // ─── ESTOQUE ─────────────────────────────────────────────────
@@ -1741,8 +1902,7 @@ function getEstoqueCols(catId){
   const base=[{k:'codigo',l:'Código'},{k:'nome',l:'Produto'},{k:'cat',l:'Categoria'},{k:'estoque',l:'Estoque'},{k:'minimo',l:'Mín.'}];
   const cfgFields=getCatFields(catId);
   const ext=cfgFields.map(f=>({k:'x:'+f.id,l:f.label}));
-  const custoCol=window._userRole==='admin'?[{k:'custo',l:'Custo'}]:[];
-  const end=[...custoCol,{k:'venda',l:'Venda'},{k:'ultima',l:'Últ. Mov.'},{k:'status',l:'Status'},{k:'acao',l:''}];
+  const end=[{k:'custo',l:'Custo'},{k:'venda',l:'Venda'},{k:'ultima',l:'Últ. Mov.'},{k:'status',l:'Status'},{k:'acao',l:''}];
   return[...base,...ext,...end];
 }
 let _verArquivadosEstoque=false;
@@ -1815,7 +1975,7 @@ function renderEstoque(){
     prods.sort((a,b)=>a.codigo-b.codigo);
   }
   const catId=filtCat?parseInt(filtCat):null;
-  const cols=catId?getEstoqueCols(catId):(window._userRole==='admin'?[{k:'codigo',l:'Código'},{k:'nome',l:'Produto'},{k:'cat',l:'Categoria'},{k:'estoque',l:'Estoque'},{k:'minimo',l:'Mín.'},{k:'x:med_emb',l:'Med. Embalagem'},{k:'custo',l:'Custo'},{k:'venda',l:'Venda'},{k:'ultima',l:'Últ. Mov.'},{k:'status',l:'Status'},{k:'acao',l:''}]:[{k:'codigo',l:'Código'},{k:'nome',l:'Produto'},{k:'cat',l:'Categoria'},{k:'estoque',l:'Estoque'},{k:'minimo',l:'Mín.'},{k:'x:med_emb',l:'Med. Embalagem'},{k:'venda',l:'Venda'},{k:'ultima',l:'Últ. Mov.'},{k:'status',l:'Status'},{k:'acao',l:''}]);
+  const cols=catId?getEstoqueCols(catId):[{k:'codigo',l:'Código'},{k:'nome',l:'Produto'},{k:'cat',l:'Categoria'},{k:'estoque',l:'Estoque'},{k:'minimo',l:'Mín.'},{k:'x:med_emb',l:'Med. Embalagem'},{k:'custo',l:'Custo'},{k:'venda',l:'Venda'},{k:'ultima',l:'Últ. Mov.'},{k:'status',l:'Status'},{k:'acao',l:''}];
   // Colunas não ordenáveis
   const noSort=new Set(['acao']);
   document.getElementById('estoque-thead').innerHTML=cols.map(c=>{
@@ -1836,7 +1996,7 @@ function renderEstoque(){
       if(c.k==='cat')return`<td><span class="cat-badge" style="background:${cat.cor}18;color:${cat.cor};border:1px solid ${cat.cor}33">${cat.nome}</span></td>`;
       if(c.k==='estoque'){const disp=getEstoqueDisponivel(p);const reservado=p.estoque-disp;const cor=disp===0?'var(--danger)':disp<=p.minimo?'var(--warn)':'var(--accent2)';const badge=reservado>0?`<span title="${reservado} em reserva" style="font-size:0.65rem;background:rgba(255,184,0,0.15);color:var(--warn);border:1px solid rgba(255,184,0,0.3);border-radius:4px;padding:1px 5px;margin-left:5px">🔖-${reservado}</span>`:'';return`<td style="font-family:var(--mono);font-weight:600;color:${cor}">${disp} ${p.unidade||'un'}${badge}</td>`;}
       if(c.k==='minimo')return`<td style="color:var(--text3);font-family:var(--mono)">${p.minimo}</td>`;
-      if(c.k==='custo')return window._userRole==='admin'?`<td style="font-family:var(--mono);font-size:0.79rem;color:var(--warn)">${p.custo!=null&&p.custo!==''?fmtBRL(p.custo):'<span class="nd">—</span>'}</td>`:'<td style="color:var(--text3);font-size:0.75rem">—</td>';
+      if(c.k==='custo')return`<td style="font-family:var(--mono);font-size:0.79rem;color:var(--warn)">${p.custo!=null&&p.custo!==''?fmtBRL(p.custo):'<span class="nd">—</span>'}</td>`;
       if(c.k==='venda')return`<td style="font-family:var(--mono);font-size:0.79rem;color:var(--accent2)">${p.venda!=null&&p.venda!==''?fmtBRL(p.venda):'<span class="nd">—</span>'}</td>`;
       if(c.k==='ultima')return`<td style="font-size:0.77rem;color:var(--text3)">${ds}${dias>=60?' ⚠️':''}</td>`;
       if(c.k==='status')return`<td>${statusBadge(p)}</td>`;
@@ -3037,6 +3197,75 @@ window._state = state;
   </div>
 </div>
 
+<!-- MODAL NOVO ITEM (ENCOMENDAS) -->
+<div class="modal-overlay" id="modal-item-imp">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-title"><span id="modal-item-imp-title">📦 Novo Item</span><button class="modal-close" onclick="fecharModal('modal-item-imp')">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group"><label>Nome do Item</label><input type="text" id="itemimp-nome" placeholder="Ex: Roda Aro 17 Modelo X"></div>
+      <div class="form-group"><label>Quantidade</label><input type="number" id="itemimp-qtd" placeholder="0" min="1"></div>
+      <div class="form-group"><label>Data Prevista de Chegada <span style="color:var(--text3);font-weight:400">opcional</span></label><input type="date" id="itemimp-data-chegada"></div>
+      <div class="form-group"><label>Observações <span style="color:var(--text3);font-weight:400">opcional</span></label><input type="text" id="itemimp-obs" placeholder="Detalhes adicionais..."></div>
+    </div>
+    <div class="feedback" id="itemimp-feedback"></div>
+    <div style="margin-top:20px;display:flex;gap:10px">
+      <button class="btn-primary" onclick="salvarItemImportacao()">✓ Salvar Item</button>
+      <button class="btn-sec" onclick="fecharModal('modal-item-imp')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOVA RESERVA (ENCOMENDAS) -->
+<div class="modal-overlay" id="modal-reserva-imp">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-title"><span id="modal-reserva-imp-title">🔖 Nova Reserva</span><button class="modal-close" onclick="fecharModal('modal-reserva-imp')">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group"><label>Item Cadastrado</label><select id="imp-item" onchange="atualizarSaldoImpSelecionado()"><option value="">Selecione um item...</option></select></div>
+      <div class="form-group"><label>Saldo Disponível do Item</label><input type="text" id="imp-saldo-disp" readonly placeholder="Selecione um item"></div>
+      <div class="form-group"><label>Cliente</label><input type="text" id="imp-cliente" placeholder="Nome do cliente"></div>
+      <div class="form-group"><label>Quantidade</label><input type="number" id="imp-qtd" placeholder="0" min="1"></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--text2);cursor:pointer">
+        <input type="checkbox" id="imp-tem-sinal" onchange="document.getElementById('imp-grupo-sinal').style.display=this.checked?'block':'none'" style="width:16px;height:16px;cursor:pointer">
+        Cliente deu sinal
+      </label>
+      <div class="form-group" id="imp-grupo-sinal" style="display:none"><label>Valor do Sinal (R$)</label><input type="number" id="imp-sinal" placeholder="0,00" step="0.01" min="0"></div>
+      <div class="form-group"><label>Observações <span style="color:var(--text3);font-weight:400">opcional</span></label><input type="text" id="imp-obs" placeholder="Detalhes adicionais..."></div>
+    </div>
+    <div class="feedback" id="imp-feedback"></div>
+    <div style="margin-top:20px;display:flex;gap:10px">
+      <button class="btn-primary" onclick="salvarImportacao()">✓ Confirmar Reserva</button>
+      <button class="btn-sec" onclick="fecharModal('modal-reserva-imp')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VER RESERVAS DE UM ITEM (ENCOMENDAS) -->
+<div class="modal-overlay" id="modal-ver-reservas-imp">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-title"><span id="ver-imp-titulo">🔖 Reservas do Item</span><button class="modal-close" onclick="fecharModal('modal-ver-reservas-imp')">✕</button></div>
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <div style="flex:1;min-width:120px;background:var(--surface2);border-radius:9px;padding:10px 14px;text-align:center">
+        <div style="font-size:0.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px">Total Cadastrado</div>
+        <div style="font-family:var(--mono);font-weight:700;font-size:1.1rem" id="ver-imp-total">0</div>
+      </div>
+      <div style="flex:1;min-width:120px;background:var(--surface2);border-radius:9px;padding:10px 14px;text-align:center">
+        <div style="font-size:0.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px">Reservado</div>
+        <div style="font-family:var(--mono);font-weight:700;font-size:1.1rem;color:var(--warn)" id="ver-imp-reservado">0</div>
+      </div>
+      <div style="flex:1;min-width:120px;background:var(--surface2);border-radius:9px;padding:10px 14px;text-align:center">
+        <div style="font-size:0.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px">Disponível</div>
+        <div style="font-family:var(--mono);font-weight:700;font-size:1.1rem;color:var(--accent2)" id="ver-imp-disponivel">0</div>
+      </div>
+    </div>
+    <div id="ver-imp-lista" style="display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto"></div>
+    <div style="margin-top:20px;display:flex;gap:10px">
+      <button class="btn-primary" id="ver-imp-btn-nova-reserva" onclick="">+ Nova reserva para este item</button>
+      <button class="btn-sec" onclick="fecharModal('modal-ver-reservas-imp')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+
 <!-- Firebase Auth + Firestore -->
 <div id="fb-loading" style="position:fixed;inset:0;background:#0a0e1a;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;">
   <div style="width:52px;height:52px;border:3px solid #1e2d45;border-top-color:#00d4ff;border-radius:50%;animation:vpr-spin 0.8s linear infinite;"></div>
@@ -3098,6 +3327,7 @@ async function fbSave(d) {
       movimentacoes:JSON.stringify(d.movimentacoes),
       reservas:JSON.stringify(d.reservas||[]),
       importacoes:JSON.stringify(d.importacoes||[]),
+      itensImportacao:JSON.stringify(d.itensImportacao||[]),
       ts:new Date().toISOString()
     });
   } catch(e){console.error("fbSave:",e);}
@@ -3114,6 +3344,7 @@ async function fbLoad() {
         movimentacoes:JSON.parse(d.movimentacoes||"[]"),
         reservas:JSON.parse(d.reservas||"[]"),
         importacoes:JSON.parse(d.importacoes||"[]"),
+        itensImportacao:JSON.parse(d.itensImportacao||"[]"),
         editandoProd:null
       };
     }
@@ -3125,18 +3356,21 @@ function fbSync(){
   onSnapshot(REF,(s)=>{
     if(!s.exists())return;
     const d=s.data();
-    const np=JSON.parse(d.produtos||"[]"),nm=JSON.parse(d.movimentacoes||"[]"),nc=JSON.parse(d.categorias||"[]"),nr=JSON.parse(d.reservas||"[]"),ni=JSON.parse(d.importacoes||"[]");
-    if(JSON.stringify(np)!==JSON.stringify(window._state.produtos)||JSON.stringify(nm)!==JSON.stringify(window._state.movimentacoes)||JSON.stringify(nr)!==JSON.stringify(window._state.reservas||[])||JSON.stringify(ni)!==JSON.stringify(window._state.importacoes||[])){
+    const np=JSON.parse(d.produtos||"[]"),nm=JSON.parse(d.movimentacoes||"[]"),nc=JSON.parse(d.categorias||"[]"),nr=JSON.parse(d.reservas||"[]"),ni=JSON.parse(d.importacoes||"[]"),nii=JSON.parse(d.itensImportacao||"[]");
+    if(JSON.stringify(np)!==JSON.stringify(window._state.produtos)||JSON.stringify(nm)!==JSON.stringify(window._state.movimentacoes)||JSON.stringify(nr)!==JSON.stringify(window._state.reservas||[])||JSON.stringify(ni)!==JSON.stringify(window._state.importacoes||[])||JSON.stringify(nii)!==JSON.stringify(window._state.itensImportacao||[])){
       window._state.produtos=np;
       window._state.categorias=nc;
       window._state.movimentacoes=nm;
       window._state.reservas=nr;
       window._state.importacoes=ni;
+      window._state.itensImportacao=nii;
       state.reservas=nr;
       state.importacoes=ni;
+      state.itensImportacao=nii;
       const pg=document.querySelector(".page.active")?.id?.replace("page-","");
-      const map={dashboard:renderDashboard,estoque:renderEstoque,alertas:renderAlertas,historico:renderHistorico,relatorio:renderRelatorio,cadastro:renderCadastro,reservas:renderReservas,importacao:renderImportacao};
-      if(pg&&map[pg])map[pg]();
+      const map={dashboard:renderDashboard,alertas:renderAlertas,historico:renderHistorico,relatorio:renderRelatorio,cadastro:renderCadastro};
+      if(pg==='estoque')renderEstoqueSubtabAtivo();
+      else if(pg&&map[pg])map[pg]();
       updateBadge();
     }
   });
@@ -3454,8 +3688,10 @@ onAuthStateChanged(auth, async (user) => {
         window._state.movimentacoes=saved.movimentacoes;
         window._state.reservas=saved.reservas||[];
         window._state.importacoes=saved.importacoes||[];
+        window._state.itensImportacao=saved.itensImportacao||[];
         state.reservas=saved.reservas||[];
         state.importacoes=saved.importacoes||[];
+        state.itensImportacao=saved.itensImportacao||[];
       } else {
         await fbSave(window._state);
       }
@@ -3465,7 +3701,7 @@ onAuthStateChanged(auth, async (user) => {
     appContainer.style.display="block";
     if(navTabs) navTabs.style.display="flex";
     applyRole(role);
-    renderDashboard();
+    renderEstoqueSubtabAtivo();
     updateBadge();
     fbSync();
 
