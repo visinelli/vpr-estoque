@@ -450,7 +450,7 @@
     <!-- SUBABA: PRODUTOS EM ESTOQUE -->
     <div id="estoque-subpage-produtos">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
-        <input type="text" placeholder="🔍 Buscar produto..." id="busca-estoque" oninput="renderEstoque()" style="max-width:240px">
+        <input type="text" placeholder="🔍 Buscar produto..." id="busca-estoque" oninput="renderEstoque()" autocomplete="off" name="busca-estoque-nofill" style="max-width:240px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="filtro-cat" onchange="_estoqueSortCol=null;_estoqueSortDir='asc';renderEstoque()" style="max-width:200px"><option value="">Todas categorias</option></select>
           <select id="filtro-status" onchange="renderEstoque()" style="max-width:130px">
